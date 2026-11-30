@@ -71,7 +71,7 @@ public class MinioStorageService {
                 log.info("Bucket '{}' created successfully.", bucketName);
             }
         } catch (Exception e) {
-            log.error("Failed to check or create bucket '{}': {}", bucketName, e.getMessage(), e);
+            throw new IllegalStateException("Failed to check or create MinIO bucket " + bucketName, e);
         }
     }
 

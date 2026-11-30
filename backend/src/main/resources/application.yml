@@ -72,7 +72,7 @@ minio:
 
 jwt:
   # Must be at least 32 characters (256 bits) for HS256. Set JWT_SECRET outside source control.
-  secret: ${JWT_SECRET:amzmhvcoqbyhwsbwidvqlsrvtsktvtbp}
+  secret: ${JWT_SECRET:}
   expiration-ms: ${JWT_EXPIRATION_MS:86400000}
 
 springdoc:

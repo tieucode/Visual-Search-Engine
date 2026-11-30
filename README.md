@@ -63,8 +63,10 @@ Visual-Search-Engine/
 │   ├── requirements.txt
 │   └── Dockerfile
 │
-├── docker-compose.yml               # Production/All services stack
+├── docker-compose.yml               # Full stack trên một máy
 ├── docker-compose.dev.yml           # Local development overrides
+├── docker-compose.ec2.yml           # Override cho EC2 chính
+├── docker-compose-worker.yml        # Indexing và AI trên từng EC2 worker
 └── .env.example                     # Environment variables template
 ```
 
@@ -127,7 +129,7 @@ Message nghiệp vụ chỉ có dạng:
 ```json
 {
   "images": [
-    { "imageId": "uuid", "imageUrl": "https://..." }
+    { "imageId": "uuid" }
   ]
 }
 ```
@@ -176,6 +178,13 @@ Lần xử lý đầu tiên có giá trị `0`; lỗi ảnh vĩnh viễn luôn k
 | **Elasticsearch** | `http://localhost:9200` | OCR keyword search index |
 | **MinIO Console** | `http://localhost:9001` | Quản lý Object Storage |
 | **RabbitMQ Management** | `http://localhost:15672` | RabbitMQ Web Management Dashboard (user: `guest`, pass: `guest`) |
+
+## Triển khai trên EC2
+
+Chạy frontend, backend và các dịch vụ dữ liệu trên EC2 chính. Chạy
+`docker-compose-worker.yml` trên từng EC2 worker trong cùng VPC. Xem
+[hướng dẫn triển khai EC2](docs/deploy-ec2.md) để cấu hình mạng, biến môi trường,
+lưu trữ và xác minh bằng IP.
 
 ## 🔐 Xác thực API
 

@@ -15,10 +15,14 @@ class EmbeddingService:
     def __init__(self, settings: Settings) -> None:
         self.device = torch.device(settings.device)
         cache = str(Path(settings.model_cache_dir).expanduser() / "huggingface" / "hub")
-        logger.info("Loading SigLIP model=%s device=%s", settings.siglip_model, self.device)
-        self.processor = AutoProcessor.from_pretrained(settings.siglip_model, cache_dir=cache)
+        logger.info("Loading SigLIP model=%s revision=%s device=%s",
+                    settings.siglip_model, settings.siglip_model_revision, self.device)
+        self.processor = AutoProcessor.from_pretrained(
+            settings.siglip_model, revision=settings.siglip_model_revision, cache_dir=cache,
+        )
         self.model = AutoModel.from_pretrained(
-            settings.siglip_model, cache_dir=cache, torch_dtype=torch.float32,
+            settings.siglip_model, revision=settings.siglip_model_revision,
+            cache_dir=cache, torch_dtype=torch.float32,
         )
         self.model.to(self.device)
         self.model.eval()

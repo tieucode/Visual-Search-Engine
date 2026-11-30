@@ -1,0 +1,74 @@
+name: visual-search-worker
+
+x-logging: &bounded-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  ai-service:
+    build: ./ai-service
+    restart: unless-stopped
+    environment:
+      SIGLIP_MODEL: ${SIGLIP_MODEL:?}
+      SIGLIP_MODEL_REVISION: ${SIGLIP_MODEL_REVISION:?}
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+      OCR_LANGUAGES: ${OCR_LANGUAGES:-en,vi}
+      MAX_ACTIVE_PROCESSING: ${MAX_ACTIVE_PROCESSING:-2}
+      MAX_WAITING_REQUESTS: ${MAX_WAITING_REQUESTS:-6}
+      MAX_QUEUE_WAIT_SECONDS: ${MAX_QUEUE_WAIT_SECONDS:-60}
+      EMBEDDING_MICROBATCH_SIZE: ${EMBEDDING_MICROBATCH_SIZE:-2}
+      TORCH_NUM_THREADS: ${TORCH_NUM_THREADS:-0}
+    ports:
+      - "${WORKER_PRIVATE_IP:?}:8000:8000"
+    volumes:
+      - ai_models_cache:/root/.cache
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 5m
+    logging: *bounded-logging
+
+  indexing-service:
+    build: ./indexing-service
+    restart: unless-stopped
+    stop_grace_period: 90s
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://${MAIN_PRIVATE_IP:?}:5432/${POSTGRES_DB:-visual_search_db}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?}
+      SPRING_RABBITMQ_HOST: ${MAIN_PRIVATE_IP:?}
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_DEFAULT_USER:?}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:?}
+      MINIO_ENDPOINT: http://${MAIN_PRIVATE_IP:?}:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:?}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?}
+      MINIO_REGION: ${MINIO_REGION:-us-east-1}
+      MINIO_BUCKET_IMAGES: media-originals
+      MINIO_BUCKET_THUMBNAILS: media-thumbnails
+      INDEXING_ALLOWED_IMAGE_HOSTS: ${INDEXING_ALLOWED_IMAGE_HOSTS:-${MAIN_PRIVATE_IP:?}}
+      INDEXING_DB_POOL_SIZE: ${INDEXING_DB_POOL_SIZE:-4}
+      INDEXING_AI_BATCH_SIZE: ${INDEXING_AI_BATCH_SIZE:-3}
+      AI_SERVICE_BASE_URL: http://ai-service:8000
+      AI_SERVICE_TIMEOUT: ${AI_SERVICE_TIMEOUT:-60s}
+      QDRANT_BASE_URL: http://${MAIN_PRIVATE_IP:?}:6333
+      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-images}
+      QDRANT_VECTOR_SIZE: ${QDRANT_VECTOR_SIZE:-768}
+      ELASTICSEARCH_URL: http://${MAIN_PRIVATE_IP:?}:9200
+      ELASTICSEARCH_OCR_INDEX: ${ELASTICSEARCH_OCR_INDEX:-image-ocr-v1}
+    depends_on:
+      ai-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8081/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging: *bounded-logging
+
+volumes:
+  ai_models_cache:

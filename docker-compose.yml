@@ -68,6 +68,12 @@ services:
       - "${MINIO_CONSOLE_PORT:-9001}:9001"
     volumes:
       - minio_data:/bitnami/minio/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
     networks:
       - visual-search-net
 
@@ -160,7 +166,7 @@ services:
       postgres:
         condition: service_healthy
       minio:
-        condition: service_started
+        condition: service_healthy
       elasticsearch:
         condition: service_healthy
     healthcheck:
@@ -275,7 +281,7 @@ services:
     healthcheck:
       test:
         - CMD-SHELL
-        - wget -q -O /dev/null http://localhost:80/ || exit 1
+        - wget -q -O /dev/null http://127.0.0.1:80/ || exit 1
       interval: 15s
       timeout: 5s
       retries: 5

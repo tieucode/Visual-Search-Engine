@@ -77,7 +77,15 @@ public class ElasticsearchOcrIndexClient {
             props.putObject("normalizedTexts").put("type", "text").put("analyzer", "standard");
             props.putObject("rawTexts").put("type", "text").put("index", false);
             props.putObject("confidenceScore").put("type", "double");
-            indexingElasticsearchRestClient.put().uri("/{index}", index).body(body).retrieve().toBodilessEntity();
+            try {
+                indexingElasticsearchRestClient.put().uri("/{index}", index).body(body).retrieve().toBodilessEntity();
+            } catch (HttpClientErrorException.BadRequest creationError) {
+                // Another worker may create the index between our GET and PUT.
+                var response = creationError.getResponseBodyAs(JsonNode.class);
+                if (response == null || !"resource_already_exists_exception".equals(response.at("/error/type").asText())) {
+                    throw creationError;
+                }
+            }
         }
         initialized.set(true);
     }

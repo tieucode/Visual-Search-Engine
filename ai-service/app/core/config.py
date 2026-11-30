@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     debug: bool = False
 
     siglip_model: str = "google/siglip2-base-patch16-224"
+    siglip_model_revision: str = "main"
 
     # Vietnamese + English
     ocr_languages: str = "vi,en"
