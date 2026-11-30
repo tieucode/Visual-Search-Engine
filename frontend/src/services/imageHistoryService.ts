@@ -16,14 +16,11 @@ export interface UploadHistoryItem {
   createdAt: string;
 }
 
-export interface PageResponse<T> {
-  content: T[];
-  totalElements: number;
-  totalPages: number;
-  number: number;
+export interface CursorPage<T> {
+  items: T[];
   size: number;
-  first: boolean;
-  last: boolean;
+  hasMore: boolean;
+  nextCursor: string | null;
 }
 
 interface ApiResponse<T> {
@@ -34,19 +31,27 @@ interface ApiResponse<T> {
 }
 
 export async function getMyUploads(
-  page = 0,
-  size = 20
-): Promise<PageResponse<UploadHistoryItem>> {
+  size = 24,
+  cursor?: string | null,
+  fromDate?: string,
+  toDate?: string,
+  signal?: AbortSignal
+): Promise<CursorPage<UploadHistoryItem>> {
   const token = getAccessToken();
 
   if (!token) {
     throw new Error("Vui lòng đăng nhập để xem lịch sử upload.");
   }
 
+  const params = new URLSearchParams({ size: String(size) });
+  if (cursor) params.set('cursor', cursor);
+  if (fromDate) params.set('fromDate', fromDate);
+  if (toDate) params.set('toDate', toDate);
   const response = await fetch(
-    `${API_BASE_URL}/images/my-uploads?page=${page}&size=${size}`,
+    `${API_BASE_URL}/images/my-uploads?${params}`,
     {
       method: "GET",
+      signal,
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -63,7 +68,7 @@ export async function getMyUploads(
     );
   }
 
-  const body: ApiResponse<PageResponse<UploadHistoryItem>> =
+  const body: ApiResponse<CursorPage<UploadHistoryItem>> =
     await response.json();
 
   return body.data;

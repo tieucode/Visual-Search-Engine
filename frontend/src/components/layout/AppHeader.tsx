@@ -1,4 +1,4 @@
-import { LogOut, UploadCloud } from 'lucide-react';
+import { Images, LogOut, UploadCloud } from 'lucide-react';
 import horizontalLogo from '../../assets/brand/visearch-logo-horizontal.png';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { clearAccessToken } from '../../services/authToken';
@@ -20,6 +20,10 @@ export function AppHeader() {
           <NavLink to="/upload" className="app-header__nav-link" aria-label="Tải ảnh" title="Tải ảnh">
             <UploadCloud size={18} aria-hidden="true" />
             <span>Tải ảnh</span>
+          </NavLink>
+          <NavLink to="/my-images" className="app-header__nav-link" aria-label="Kho ảnh của tôi" title="Kho ảnh của tôi">
+            <Images size={18} aria-hidden="true" />
+            <span>Kho ảnh</span>
           </NavLink>
           <button
             type="button"
