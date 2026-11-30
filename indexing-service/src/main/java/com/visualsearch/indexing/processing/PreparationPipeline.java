@@ -1,24 +1,25 @@
 package com.visualsearch.indexing.processing;
 
-import com.visualsearch.indexing.image.PreparedImage;
+import com.visualsearch.indexing.processing.ImagePreparation.PreparedMedia;
 import com.visualsearch.indexing.messaging.ImageIndexingMessage.ImageItem;
 
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 
 /** Holds at most one batch of preparation futures ahead of the consumer. */
 public final class PreparationPipeline implements AutoCloseable {
-    public record Outcome(ImageItem item, PreparedImage image, RuntimeException failure) {}
+    public record Outcome(ImageItem item, PreparedMedia media, RuntimeException failure) {}
 
     private final List<ImageItem> items;
     private final int batchSize;
     private final ThreadPoolTaskExecutor executor;
-    private final ImagePreparation preparation;
+    private final Function<ImageItem, PreparedMedia> preparation;
     private final List<Future<Outcome>> futures = new ArrayList<>();
     private int consumed;
     private int submitted;
@@ -27,7 +28,7 @@ public final class PreparationPipeline implements AutoCloseable {
             List<ImageItem> items,
             int batchSize,
             ThreadPoolTaskExecutor executor,
-            ImagePreparation preparation) {
+            Function<ImageItem, PreparedMedia> preparation) {
         this.items = items;
         this.batchSize = batchSize;
         this.executor = executor;
@@ -56,7 +57,7 @@ public final class PreparationPipeline implements AutoCloseable {
                     executor.submit(
                             () -> {
                                 try {
-                                    return new Outcome(item, preparation.prepare(item), null);
+                                    return new Outcome(item, preparation.apply(item), null);
                                 } catch (RuntimeException failure) {
                                     return new Outcome(item, null, failure);
                                 }

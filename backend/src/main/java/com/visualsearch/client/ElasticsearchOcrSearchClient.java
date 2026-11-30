@@ -9,6 +9,8 @@ import com.visualsearch.exception.SearchDependencyException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.HttpClientErrorException;
+import java.io.IOException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +27,9 @@ public class ElasticsearchOcrSearchClient {
         ObjectNode body = objectMapper.createObjectNode();
         body.put("size", limit);
         body.put("track_total_hits", false);
+        body.putArray("_source").add("imageId").add("rawTexts").add("confidenceScore");
         ObjectNode bool = body.putObject("query").putObject("bool");
+        bool.putArray("must_not").addObject().putObject("term").put("deleted", true);
         ArrayNode must = bool.putArray("must");
         must.addObject().putObject("match").putObject("normalizedTexts")
                 .put("query", query)
@@ -62,10 +66,6 @@ public class ElasticsearchOcrSearchClient {
                 if (raw.isArray()) raw.forEach(value -> rawTexts.add(value.asText()));
                 result.add(new Hit(
                         imageId,
-                        source.path("imagePath").asText(),
-                        nullableText(source.path("thumbnailPath")),
-                        nullableInt(source.path("width")),
-                        nullableInt(source.path("height")),
                         source.path("confidenceScore").isNumber()
                                 ? source.path("confidenceScore").asDouble() : 0.0,
                         List.copyOf(rawTexts),
@@ -73,6 +73,17 @@ public class ElasticsearchOcrSearchClient {
                         sortImageId));
             }
             return List.copyOf(result);
+        } catch (HttpClientErrorException.NotFound missing) {
+            try {
+                JsonNode response = objectMapper.readTree(missing.getResponseBodyAsByteArray());
+                if (response != null && "index_not_found_exception".equals(response.at("/error/type").asText())
+                        && properties.getElasticsearch().getOcrIndex().equals(response.at("/error/index").asText())) {
+                    return List.of();
+                }
+            } catch (IOException invalidBody) {
+                missing.addSuppressed(invalidBody);
+            }
+            throw new SearchDependencyException("Elasticsearch OCR search failed", missing);
         } catch (SearchDependencyException exception) {
             throw exception;
         } catch (Exception exception) {
@@ -80,14 +91,6 @@ public class ElasticsearchOcrSearchClient {
         }
     }
 
-    private String nullableText(JsonNode value) {
-        return value == null || value.isMissingNode() || value.isNull() ? null : value.asText();
-    }
-
-    private Integer nullableInt(JsonNode value) {
-        return value == null || value.isMissingNode() || value.isNull() ? null : value.asInt();
-    }
-
-    public record Hit(UUID imageId, String imagePath, String thumbnailPath, Integer width, Integer height,
-                      double confidenceScore, List<String> rawTexts, double rankScore, UUID sortImageId) {}
+    public record Hit(UUID imageId, double confidenceScore, List<String> rawTexts,
+                      double rankScore, UUID sortImageId) {}
 }

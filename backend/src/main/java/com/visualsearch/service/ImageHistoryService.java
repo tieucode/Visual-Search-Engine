@@ -51,8 +51,15 @@ public class ImageHistoryService {
     }
 
     private ImageUploadHistoryResponse toResponse(Image image) {
-        String imageUrl = urls.imageUrl(image.getPath());
-        String thumbnailUrl = urls.thumbnailUrl(image.getThumbnailPath(), imageUrl);
+        String imageUrl = minioStorageService.getImageUrl(
+                image.getPath()
+        );
+
+        String thumbnailUrl = image.getThumbnailPath() == null
+                ? null
+                : minioStorageService.getImageUrl(
+                        image.getThumbnailPath()
+                );
 
         return new ImageUploadHistoryResponse(
                 image.getId(),
@@ -67,7 +74,9 @@ public class ImageHistoryService {
                 image.getType() == null
                         ? null
                         : image.getType().name(),
-                image.getCreatedAt()
+                image.getCreatedAt(),
+                image.getMediaKind(),
+                image.getDurationMs()
         );
     }
 }

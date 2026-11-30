@@ -31,4 +31,14 @@ public interface ImageRepository extends JpaRepository<Image, UUID> {
             org.springframework.data.domain.Pageable pageable);
 
     List<Image> findByIdInAndType(List<UUID> ids, ImageType type);
+
+    @Query("""
+            select i from Image i
+            where i.id in :ids and i.type = com.visualsearch.enums.ImageType.UPLOAD
+              and (i.mediaKind = com.visualsearch.enums.MediaKind.IMAGE or exists (
+                  select ix.id from ImageIndex ix
+                  where ix.image.id = i.id and ix.status = com.visualsearch.enums.IndexStatus.SUCCESS
+              ))
+            """)
+    List<Image> findSearchableMedia(List<UUID> ids);
 }
