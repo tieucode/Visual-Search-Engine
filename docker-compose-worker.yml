@@ -20,8 +20,6 @@ services:
       MAX_QUEUE_WAIT_SECONDS: ${MAX_QUEUE_WAIT_SECONDS:-60}
       EMBEDDING_MICROBATCH_SIZE: ${EMBEDDING_MICROBATCH_SIZE:-2}
       TORCH_NUM_THREADS: ${TORCH_NUM_THREADS:-0}
-    ports:
-      - "${WORKER_PRIVATE_IP:?}:8000:8000"
     volumes:
       - ai_models_cache:/root/.cache
     healthcheck:

@@ -1,17 +1,17 @@
 # Triển khai Visual Search Engine trên EC2
 
-EC2 chính chạy Nginx, frontend, backend, PostgreSQL, RabbitMQ, MinIO, Qdrant và
-Elasticsearch. Mỗi EC2 worker chạy một `indexing-service` và một `ai-service`.
-Tất cả worker dùng cùng database, queue và object storage trên máy chính.
+EC2 chính chạy Nginx, frontend, backend, PostgreSQL, RabbitMQ, MinIO, Qdrant,
+Elasticsearch và `ai-service` phục vụ tìm kiếm. Mỗi EC2 worker chạy
+`indexing-service` và gọi `ai-service` trên cùng máy để xử lý job. Tất cả
+worker dùng cùng database, queue và object storage trên máy chính.
 
 ## Chuẩn bị máy và mạng
 
 - Dùng Linux x86-64 với Docker Engine và Docker Compose plugin từ **2.24.4**.
   Clone cùng một commit trên mọi máy. Kiểm tra quota của Region và credit
   còn lại trước khi khởi chạy thêm worker.
-- Đặt các máy trong cùng VPC. Dùng địa chỉ IPv4 private của từng EC2 trong
-  các biến `MAIN_PRIVATE_IP` và `WORKER_PRIVATE_IP`. Chọn một worker để phục
-  vụ AI cho các truy vấn tìm kiếm của backend bằng `SEARCH_AI_BASE_URL`.
+- Đặt các máy trong cùng VPC. Điền IPv4 private của máy chính vào
+  `MAIN_PRIVATE_IP` trong file môi trường trên máy chính và các worker.
 - Lưu dữ liệu Docker của máy chính trên EBS. Với máy mới, có thể dùng EBS
   root volume đủ dung lượng hoặc cấu hình Docker `data-root` trên EBS riêng
   trước khi khởi tạo Docker volumes. Cấu hình giữ data volume khi terminate
@@ -19,17 +19,15 @@ Tất cả worker dùng cùng database, queue và object storage trên máy chí
 - Trên EC2 chính, kiểm tra `sysctl vm.max_map_count`. Elasticsearch 8.15 cần
   giá trị tối thiểu `262144`. Nếu thấp hơn, đặt giá trị này trong
   `/etc/sysctl.d/99-visual-search.conf` và nạp bằng `sudo sysctl --system`.
-- Worker cần tải Docker image và tải SigLIP/EasyOCR ở lần đầu. Cấp đường
+- Máy chính và các worker cần tải Docker image và tải SigLIP/EasyOCR ở lần đầu. Cấp đường
   tải ra Internet có kiểm soát hoặc nạp sẵn image đã build và cache model.
-  Cache giữ trên Docker volume của mỗi worker. Đặt `HF_HUB_OFFLINE=1` trong
-  file môi trường của worker nếu đã nạp đủ file model và worker chạy không
-  có Internet.
+  Cache giữ trên Docker volume của từng máy. Đặt `HF_HUB_OFFLINE=1` trong
+  file môi trường nếu đã nạp đủ file model và máy chạy không có Internet.
 
 | Đích | TCP | Nguồn được phép |
 | --- | --- | --- |
 | EC2 chính | `80` | IP public của bạn với CIDR `/32` khi thử HTTP |
 | EC2 chính | `5432`, `5672`, `9000`, `6333`, `9200` | Security Group của worker |
-| Worker phục vụ tìm kiếm | `8000` | Security Group của EC2 chính |
 
 Trong phase 1, truy cập `http://<IP-public-máy-chính>` bằng tài khoản và dữ
 liệu thử nghiệm. Khi cho người khác đăng nhập, đặt HTTPS ở reverse proxy trên
@@ -58,13 +56,13 @@ chmod 600 .env
 
 Điền IP thực tế và các secret còn trống. Dùng mật khẩu riêng cho PostgreSQL,
 RabbitMQ và MinIO. Đặt user RabbitMQ khác `guest`. Có thể dùng
-`openssl rand -hex 32` để tạo giá trị ngẫu nhiên cho từng secret. Compose yêu
-cầu `SEARCH_AI_BASE_URL` trỏ đến địa chỉ private của worker đã chọn. Backend
-có thể khởi động và tạo schema trước khi worker đó sẵn sàng.
+`openssl rand -hex 32` để tạo giá trị ngẫu nhiên cho từng secret. Backend
+chờ AI trên máy chính nạp model rồi khởi động và tạo schema. AI chỉ nhận
+kết nối từ mạng Docker trên máy đó.
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.ec2.yml config --quiet
-docker compose -f docker-compose.yml -f docker-compose.ec2.yml up -d --build --wait --wait-timeout 300
+docker compose -f docker-compose.yml -f docker-compose.ec2.yml up -d --build --wait --wait-timeout 900
 ```
 
 Nginx nhận frontend, `/api/` và URL ảnh trên cùng địa chỉ `PUBLIC_ORIGIN`.
@@ -83,9 +81,9 @@ cp .env.worker.example .env
 chmod 600 .env
 ```
 
-Điền `MAIN_PRIVATE_IP` của máy chính, `WORKER_PRIVATE_IP` của worker hiện
-tại và các giá trị dùng chung trong `.env` trên máy chính. Dùng cùng `SIGLIP_MODEL` và
-`SIGLIP_MODEL_REVISION` trên mọi worker. Nếu đường dẫn ảnh cũ trỏ đến một kho
+Điền `MAIN_PRIVATE_IP` và các giá trị dùng chung trong `.env` trên máy chính.
+Dùng cùng `SIGLIP_MODEL` và `SIGLIP_MODEL_REVISION` trên máy chính và mọi worker.
+Nếu đường dẫn ảnh cũ trỏ đến một kho
 khác, thêm đúng hostname của kho đó vào `INDEXING_ALLOWED_IMAGE_HOSTS` cùng
 IP MinIO nội bộ.
 
@@ -95,9 +93,7 @@ docker compose -f docker-compose-worker.yml up -d --build --wait --wait-timeout 
 ```
 
 Lặp lại trên máy mới để thêm worker. RabbitMQ chia việc từ cùng một queue.
-Các worker mới lập tức tăng số consumer, còn tìm kiếm qua backend tiếp tục
-dùng `SEARCH_AI_BASE_URL`. Khi dừng worker đang phục vụ tìm kiếm, đổi URL này
-sang một worker khỏe rồi chạy lại lệnh `up` của máy chính để áp dụng.
+Mỗi worker mới thêm một consumer để xử lý indexing.
 
 ## 3. Kiểm tra luồng trong trình duyệt
 

@@ -181,7 +181,7 @@ Lần xử lý đầu tiên có giá trị `0`; lỗi ảnh vĩnh viễn luôn k
 
 ## Triển khai trên EC2
 
-Chạy frontend, backend và các dịch vụ dữ liệu trên EC2 chính. Chạy
+Chạy frontend, backend, AI phục vụ tìm kiếm và các dịch vụ dữ liệu trên EC2 chính. Chạy
 `docker-compose-worker.yml` trên từng EC2 worker trong cùng VPC. Xem
 [hướng dẫn triển khai EC2](docs/deploy-ec2.md) để cấu hình mạng, biến môi trường,
 lưu trữ và xác minh bằng IP.
