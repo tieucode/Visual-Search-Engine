@@ -51,7 +51,6 @@ class OcrSearchServiceTest {
         assertThat(first.items()).hasSize(2);
         assertThat(first.items().getFirst().imageUrl()).isEqualTo(external.getPath());
         assertThat(first.items().getFirst().thumbnailUrl()).isEqualTo(external.getThumbnailPath());
-        assertThat(first.items().getFirst().rawTexts()).containsExactly("tôi");
         assertThat(first.items().getLast().thumbnailUrl()).isEqualTo(noThumbnail.getPath());
 
         var next = service.next(searchId, first.nextCursor(), user);
@@ -70,6 +69,6 @@ class OcrSearchServiceTest {
     }
 
     private Hit hit(Image image, double rank) {
-        return new Hit(image.getId(), 0.9, List.of("tôi"), rank, image.getId());
+        return new Hit(image.getId(), 0.9, rank, image.getId());
     }
 }

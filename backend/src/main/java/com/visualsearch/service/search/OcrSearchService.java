@@ -83,7 +83,7 @@ public class OcrSearchService {
                 if (imageUrl == null) continue;
                 String thumbnailUrl = urls.thumbnailUrl(image.getThumbnailPath(), imageUrl);
                 var item = new OcrSearchImageData(hit.imageId(), imageUrl, thumbnailUrl, image.getWidth(),
-                        image.getHeight(), hit.confidenceScore(), hit.rawTexts());
+                        image.getHeight(), hit.confidenceScore());
                 active.add(new ResolvedHit(item, hit.rankScore(), hit.sortImageId()));
                 if (active.size() == required) break;
             }

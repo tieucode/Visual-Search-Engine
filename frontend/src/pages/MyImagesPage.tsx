@@ -10,20 +10,20 @@ import '../styles/search.css';
 import '../styles/my-images.css';
 
 const PAGE_SIZE = 24;
-const HO_CHI_MINH_DAY = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit',
+const UTC_DAY = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit',
 });
-const HO_CHI_MINH_LABEL = new Intl.DateTimeFormat('vi-VN', {
-  timeZone: 'Asia/Ho_Chi_Minh', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+const UTC_LABEL = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
 });
 
 function getDayKey(timestamp: string) {
-  const parts = Object.fromEntries(HO_CHI_MINH_DAY.formatToParts(new Date(timestamp)).map(part => [part.type, part.value]));
+  const parts = Object.fromEntries(UTC_DAY.formatToParts(new Date(timestamp)).map(part => [part.type, part.value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
 function formatDay(day: string) {
-  return HO_CHI_MINH_LABEL.format(new Date(`${day}T12:00:00Z`));
+  return UTC_LABEL.format(new Date(`${day}T00:00:00Z`));
 }
 
 export function MyImagesPage() {

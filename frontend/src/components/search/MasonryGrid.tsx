@@ -83,7 +83,6 @@ export function MasonryGrid({ items, featured, loading = false, onImageClick }: 
           {(item.mediaKind === 'GIF' || item.mediaKind === 'VIDEO') && !!item.durationMs && (
             <span className="search-tile__media">{formatClipDuration(item.durationMs)}</span>
           )}
-          {item.rawTexts?.length ? <span className="search-tile__ocr" title={item.rawTexts.join(' · ')}>{item.rawTexts.join(' · ')}</span> : null}
           <span className="search-tile__open" aria-hidden="true"><ArrowUpRight size={20} /></span>
         </Link>
       ))}
