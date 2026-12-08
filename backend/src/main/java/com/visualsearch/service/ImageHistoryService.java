@@ -12,14 +12,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class ImageHistoryService {
-
-    private static final ZoneId APP_TIME_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final ImageRepository imageRepository;
     private final ImageUrlResolver urls;
@@ -39,10 +37,10 @@ public class ImageHistoryService {
         String toKey = toDate == null ? "" : toDate.toString();
         Instant from = fromDate == null
                 ? Instant.parse("0001-01-01T00:00:00Z")
-                : fromDate.atStartOfDay(APP_TIME_ZONE).toInstant();
+                : fromDate.atStartOfDay(ZoneOffset.UTC).toInstant();
         Instant to = toDate == null
                 ? Instant.parse("9999-12-31T23:59:59Z")
-                : toDate.plusDays(1).atStartOfDay(APP_TIME_ZONE).toInstant();
+                : toDate.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
         var pageable = PageRequest.of(0, size + 1);
         var position = cursor == null || cursor.isBlank() ? null : cursors.decode(cursor, userId, fromKey, toKey);
         if (position != null && position.size() != size) {

@@ -18,8 +18,6 @@ export interface SearchImageData {
   mediaKind?: MediaKind;
   durationMs?: number | null;
   matchedFrameMs?: number | null;
-  /** Text recognized in the image, returned by OCR search. */
-  rawTexts?: string[];
 }
 
 export interface SearchPageData {

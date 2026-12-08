@@ -27,7 +27,7 @@ public class ElasticsearchOcrSearchClient {
         ObjectNode body = objectMapper.createObjectNode();
         body.put("size", limit);
         body.put("track_total_hits", false);
-        body.putArray("_source").add("imageId").add("rawTexts").add("confidenceScore");
+        body.putArray("_source").add("imageId").add("confidenceScore");
         ObjectNode bool = body.putObject("query").putObject("bool");
         bool.putArray("must_not").addObject().putObject("term").put("deleted", true);
         ArrayNode must = bool.putArray("must");
@@ -61,14 +61,10 @@ public class ElasticsearchOcrSearchClient {
                 UUID imageId = UUID.fromString(source.path("imageId").asText());
                 double rankScore = sortValues.path(0).asDouble();
                 UUID sortImageId = UUID.fromString(sortValues.path(1).asText());
-                List<String> rawTexts = new ArrayList<>();
-                JsonNode raw = source.path("rawTexts");
-                if (raw.isArray()) raw.forEach(value -> rawTexts.add(value.asText()));
                 result.add(new Hit(
                         imageId,
                         source.path("confidenceScore").isNumber()
                                 ? source.path("confidenceScore").asDouble() : 0.0,
-                        List.copyOf(rawTexts),
                         rankScore,
                         sortImageId));
             }
@@ -91,6 +87,5 @@ public class ElasticsearchOcrSearchClient {
         }
     }
 
-    public record Hit(UUID imageId, double confidenceScore, List<String> rawTexts,
-                      double rankScore, UUID sortImageId) {}
+    public record Hit(UUID imageId, double confidenceScore, double rankScore, UUID sortImageId) {}
 }
