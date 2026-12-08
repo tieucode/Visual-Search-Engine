@@ -8,7 +8,7 @@ import { useSearchWorkspace } from './SearchWorkspace';
 import { formatClipDuration } from '../../utils/format';
 
 /** Dimensions from the API reserve space before thumbnails load. Existing tiles do not move on append. */
-export function MasonryGrid({ items, featured, loading = false }: { items: SearchImageData[]; featured?: ReactNode; loading?: boolean }) {
+export function MasonryGrid({ items, featured, loading = false, onImageClick }: { items: SearchImageData[]; featured?: ReactNode; loading?: boolean; onImageClick?: (item: SearchImageData) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const featureRef = useRef<HTMLDivElement>(null);
   const [featureHeight, setFeatureHeight] = useState(0);
@@ -55,7 +55,15 @@ export function MasonryGrid({ items, featured, loading = false }: { items: Searc
     <div ref={ref} className="search-masonry" style={{ height: layout.height }}>
       {featured && <div ref={featureRef} className="search-masonry__featured" style={{ width: Math.max(0, layout.featureWidth) }}>{featured}</div>}
       {width > 0 && loading && layout.tiles.map((tile, index) => <div className="search-tile skeleton" style={tile} key={index} aria-hidden="true" />)}
-      {width > 0 && !loading && items.map((item, index) => (
+      {width > 0 && !loading && items.map((item, index) => onImageClick ? (
+        <button
+          key={item.imageId} type="button" className="search-tile search-tile--button"
+          style={layout.tiles[index]} aria-label={`Phóng to ảnh ${index + 1}`}
+          onClick={() => onImageClick(item)}
+        >
+          <SearchImage image={item} alt={`Ảnh ${index + 1}`} />
+        </button>
+      ) : (
         <Link
           key={item.imageId} to={`/images/${encodeURIComponent(item.imageId)}`}
           state={{ image: item, from: `${location.pathname}${location.search}` }}
