@@ -1,9 +1,5 @@
-
-import { getAccessToken } from "./authToken";
-import type { MediaKind } from "../types/search";
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080/api";
+import { request } from './apiClient';
+import type { MediaKind } from '../types/search';
 
 export interface UploadHistoryItem {
   id: string;
@@ -12,62 +8,37 @@ export interface UploadHistoryItem {
   width: number | null;
   height: number | null;
   fileSize: number | null;
-  fileFormat: string;
+  fileFormat: string | null;
   mediaKind?: MediaKind;
   durationMs?: number | null;
-  type: string;
+  type: string | null;
   createdAt: string;
 }
 
-export interface PageResponse<T> {
-  content: T[];
-  totalElements: number;
-  totalPages: number;
-  number: number;
+export interface CursorPage<T> {
+  items: T[];
   size: number;
-  first: boolean;
-  last: boolean;
-}
-
-interface ApiResponse<T> {
-  status: number;
-  message: string;
-  timestamp: string;
-  data: T;
+  hasMore: boolean;
+  nextCursor: string | null;
 }
 
 export async function getMyUploads(
-  page = 0,
-  size = 20
-): Promise<PageResponse<UploadHistoryItem>> {
-  const token = getAccessToken();
-
-  if (!token) {
-    throw new Error("Vui lòng đăng nhập để xem lịch sử upload.");
-  }
-
-  const response = await fetch(
-    `${API_BASE_URL}/images/my-uploads?page=${page}&size=${size}`,
-    {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    }
-  );
-
-  if (!response.ok) {
-    if (response.status === 401 || response.status === 403) {
-      throw new Error("Phiên đăng nhập không hợp lệ hoặc đã hết hạn.");
-    }
-
-    throw new Error(
-      `Không thể tải lịch sử upload (${response.status}).`
-    );
-  }
-
-  const body: ApiResponse<PageResponse<UploadHistoryItem>> =
-    await response.json();
-
-  return body.data;
+  size: number,
+  cursor: string | null,
+  fromDate: string,
+  toDate: string,
+  signal: AbortSignal,
+): Promise<CursorPage<UploadHistoryItem>> {
+  const response = await request<CursorPage<UploadHistoryItem>>({
+    method: 'GET',
+    url: '/images/my-uploads',
+    params: {
+      size,
+      cursor: cursor ?? undefined,
+      fromDate: fromDate || undefined,
+      toDate: toDate || undefined,
+    },
+    signal,
+  });
+  return response.data;
 }

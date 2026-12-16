@@ -7,8 +7,13 @@ import { SearchImage } from './SearchImage';
 import { useSearchWorkspace } from './SearchWorkspace';
 import { formatClipDuration } from '../../utils/format';
 
+function ClipDuration({ item }: { item: SearchImageData }) {
+  if ((item.mediaKind !== 'GIF' && item.mediaKind !== 'VIDEO') || !item.durationMs) return null;
+  return <span className="search-tile__media">{formatClipDuration(item.durationMs)}</span>;
+}
+
 /** Dimensions from the API reserve space before thumbnails load. Existing tiles do not move on append. */
-export function MasonryGrid({ items, featured, loading = false }: { items: SearchImageData[]; featured?: ReactNode; loading?: boolean }) {
+export function MasonryGrid({ items, featured, loading = false, onImageClick }: { items: SearchImageData[]; featured?: ReactNode; loading?: boolean; onImageClick?: (item: SearchImageData) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const featureRef = useRef<HTMLDivElement>(null);
   const [featureHeight, setFeatureHeight] = useState(0);
@@ -55,7 +60,17 @@ export function MasonryGrid({ items, featured, loading = false }: { items: Searc
     <div ref={ref} className="search-masonry" style={{ height: layout.height }}>
       {featured && <div ref={featureRef} className="search-masonry__featured" style={{ width: Math.max(0, layout.featureWidth) }}>{featured}</div>}
       {width > 0 && loading && layout.tiles.map((tile, index) => <div className="search-tile skeleton" style={tile} key={index} aria-hidden="true" />)}
-      {width > 0 && !loading && items.map((item, index) => (
+      {width > 0 && !loading && items.map((item, index) => onImageClick ? (
+        <button
+          key={item.imageId} type="button" className="search-tile search-tile--button"
+          style={layout.tiles[index]}
+          aria-label={`Mở ${item.mediaKind === 'VIDEO' || item.mediaKind === 'GIF' ? 'clip' : 'ảnh'} ${index + 1}`}
+          onClick={() => onImageClick(item)}
+        >
+          <SearchImage image={item} alt={`Ảnh ${index + 1}`} />
+          <ClipDuration item={item} />
+        </button>
+      ) : (
         <Link
           key={item.imageId} to={`/images/${encodeURIComponent(item.imageId)}`}
           state={{ image: item, from: `${location.pathname}${location.search}` }}
@@ -72,9 +87,7 @@ export function MasonryGrid({ items, featured, loading = false }: { items: Searc
           }}
         >
           <SearchImage image={item} alt={`Kết quả tìm kiếm ${index + 1}`} />
-          {(item.mediaKind === 'GIF' || item.mediaKind === 'VIDEO') && !!item.durationMs && (
-            <span className="search-tile__media">{formatClipDuration(item.durationMs)}</span>
-          )}
+          <ClipDuration item={item} />
           {item.rawTexts?.length ? <span className="search-tile__ocr" title={item.rawTexts.join(' · ')}>{item.rawTexts.join(' · ')}</span> : null}
           <span className="search-tile__open" aria-hidden="true"><ArrowUpRight size={20} /></span>
         </Link>
