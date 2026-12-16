@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom';
 import { Button } from '../components/common';
 import { ImageViewer } from '../components/common/ImageViewer';
 import { FeedStatus } from '../components/search/FeedStatus';
-import { MasonryGrid } from '../components/search/MasonryGrid';
+import { LibraryGrid, type LibraryTile } from '../components/library/LibraryGrid';
 import { useMyUploadsFeed } from '../hooks/useMyUploadsFeed';
 import type { UploadHistoryItem } from '../services/imageHistoryService';
-import type { MediaKind, SearchImageData } from '../types/search';
+import type { MediaKind } from '../types/search';
 import '../styles/search.css';
 import '../styles/my-images.css';
 
@@ -70,8 +70,10 @@ export function MyImagesPage() {
           <input type="date" value={draft.toDate} min={draft.fromDate || undefined}
             onChange={event => setDraft({ ...draft, toDate: event.target.value })} />
         </label>
-        <Button type="submit" variant="outline">Lọc</Button>
-        {(filtering || hasDraft) && <Button variant="ghost" onClick={clearDates}>Xóa lọc</Button>}
+        <div className="my-images-filter__actions">
+          <Button type="submit">Lọc</Button>
+          {(filtering || hasDraft) && <Button variant="ghost" onClick={clearDates}>Xóa lọc</Button>}
+        </div>
       </form>
     </header>
     <MyImageResults key={`${applied.fromDate}:${applied.toDate}`}
@@ -90,13 +92,16 @@ function MyImageResults({ range, filtering, onClear }: {
   const selected = feed.items[index];
   const isVideo = selected ? getMediaKind(selected) === 'VIDEO' : false;
 
-  const groups = useMemo(() => {
-    const byDate = new Map<string, { date: Date; tiles: SearchImageData[] }>();
-    for (const item of feed.items) {
-      const date = new Date(item.createdAt);
-      const key = getDayKey(date);
-      const group = byDate.get(key) ?? { date, tiles: [] };
-      group.tiles.push({
+  const now = Date.now();
+  const today = getDayKey(new Date(now));
+  const yesterday = getDayKey(new Date(now - DAY_MS));
+  const tiles = useMemo<LibraryTile[]>(() => feed.items.map(item => {
+    const date = new Date(item.createdAt);
+    const day = getDayKey(date);
+    return {
+      day,
+      dayLabel: day === today ? 'Hôm nay' : day === yesterday ? 'Hôm qua' : DAY_LABEL.format(date),
+      image: {
         imageId: item.id,
         imageUrl: item.imageUrl,
         thumbnailUrl: item.thumbnailUrl || item.imageUrl,
@@ -105,15 +110,9 @@ function MyImageResults({ range, filtering, onClear }: {
         score: 0,
         mediaKind: getMediaKind(item),
         durationMs: item.durationMs,
-      });
-      byDate.set(key, group);
-    }
-    return byDate;
-  }, [feed.items]);
-
-  const now = Date.now();
-  const today = getDayKey(new Date(now));
-  const yesterday = getDayKey(new Date(now - DAY_MS));
+      },
+    };
+  }), [feed.items, today, yesterday]);
   const total = feed.items.length;
 
   function move(step: number) {
@@ -122,14 +121,7 @@ function MyImageResults({ range, filtering, onClear }: {
   }
 
   return <section className="my-images-days" aria-label="Ảnh và clip đã tải lên" aria-busy={feed.loading || feed.loadingMore}>
-    {Array.from(groups, ([key, group]) => (
-      <section className="my-images-day" key={key} aria-labelledby={`uploads-${key}`}>
-        <h2 id={`uploads-${key}`}>
-          {key === today ? 'Hôm nay' : key === yesterday ? 'Hôm qua' : DAY_LABEL.format(group.date)}
-        </h2>
-        <MasonryGrid items={group.tiles} onImageClick={item => setSelectedId(item.imageId)} />
-      </section>
-    ))}
+    {tiles.length > 0 && <LibraryGrid tiles={tiles} onOpen={setSelectedId} />}
     <FeedStatus
       feed={feed}
       retry={feed.retry}
